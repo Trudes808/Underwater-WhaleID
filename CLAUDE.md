@@ -37,8 +37,10 @@ comes from the `imageio-ffmpeg` package in `.venv`.
   job read `nvidia-smi --query-gpu=memory.used,memory.total --format=csv`: the job must fit in the free memory minus
   1.5 GB and never use more than 9 GB (half precision, small batches). On out-of-memory, wait and retry. Never take
   `ue_render.lock`.
-- CPU is shared too: at most 8 threads per job (`OMP_NUM_THREADS=8`, `torch.set_num_threads(8)`), `nice -n 10` for
-  anything longer than a minute.
+- CPU is shared too: a job may use every available thread but two (`$(nproc) - 2`: 35 of the 37 here; set
+  `OMP_NUM_THREADS` and `torch.set_num_threads` to that number), `nice -n 10` for anything longer than a minute. That
+  number is the budget of everything running at once, not of each process: jobs that run side by side share it.
+  (Until 2026-11-25 the rule was 8 threads per job.)
 - Disk: `/home` had 356 GB free on 2026-11-20 19:15, with more footage being copied in and another project writing
   renders. Check `df -h /home` before anything large. Budget: `.venv` under 8 GB; ask the orchestrator before one
   download over 3 GB; `underwater_cache` under 20 GB in total. Decode frames on the fly; never dump a whole video as
